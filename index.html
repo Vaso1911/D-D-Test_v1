@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D Браузерное Приключение</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e6e6e6;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .game-container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            grid-template-rows: auto 1fr auto;
+            grid-template-areas: 
+                "header header"
+                "main sidebar"
+                "actions actions";
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        header {
+            grid-area: header;
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        
+        h1 {
+            color: #ffce00;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+        }
+        
+        .main-content {
+            grid-area: main;
+            min-height: 400px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .story-text {
+            line-height: 1.6;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+        
+        .image-placeholder {
+            height: 200px;
+            background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-style: italic;
+            margin: 10px 0;
+        }
+        
+        .sidebar {
+            grid-area: sidebar;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffce00;
+        }
+        
+        .actions {
+            grid-area: actions;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #ffce00 0%, #ff9900 100%);
+            border: none;
+            border-radius: 50px;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(255, 206, 0, 0.4);
+        }
+        
+        button:disabled {
+            background: linear-gradient(135deg, #555 0%, #777 100%);
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .event-log {
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .health-bar {
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff3300 0%, #ff9900 100%);
+            border-radius: 10px;
+            transition: width 0.5s;
+        }
+        
+        .enemy-info {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header>
+            <h1>D&D Браузерное Приключение</h1>
+            <p>Ход: <span id="turn-counter">1</span> из 10</p>
+        </header>
+        
+        <main class="main-content">
+            <div class="story-text" id="story-text">
+                Добро пожаловать в игру! Вы начинаете своё приключение в таинственном лесу. Ваша цель - пройти 10 ходов, пережить все испытания и сразиться с финальным боссом.
+            </div>
+            
+            <div class="image-placeholder" id="image-placeholder">
+                [Здесь будет изображение текущей локации]
+            </div>
+            
+            <div class="event-log" id="event-log">
+                <div class="log-entry">Игра началась. Удачи в приключении!</div>
+            </div>
+        </main>
+        
+        <aside class="sidebar">
+            <h2>Статистика</h2>
+            
+            <div class="stats">
+                <div class="stat-box">
+                    <div>Здоровье</div>
+                    <div class="stat-value" id="health-value">100</div>
+                    <div class="health-bar">
+                        <div class="health-fill" id="health-bar" style="width: 100%;"></div>
+                    </div>
+                </div>
+                
+                <div class="stat-box">
+                    <div>Атака</div>
+                    <div class="stat-value" id="attack-value">10</div>
+                </div>
+                
+                <div class="stat-box">
+                    <div>Защита</div>
+                    <div class="stat-value" id="defense-value">5</div>
+                </div>
+                
+                <div class="stat-box">
+                    <div>Удача</div>
+                    <div class="stat-value" id="luck-value">3</div>
+                </div>
+            </div>
+            
+            <div class="enemy-info" id="enemy-info" style="display: none;">
+                <h3>Враг: <span id="enemy-name"></span></h3>
+                <div>Здоровье: <span id="enemy-health"></span></div>
+                <div class="health-bar">
+                    <div class="health-fill" id="enemy-health-bar" style="width: 100%;"></div>
+                </div>
+            </div>
+            
+            <div>
+                <h2>Баффы/Дебаффы</h2>
+                <div id="active-effects">Нет активных эффектов</div>
+            </div>
+        </aside>
+        
+        <div class="actions">
+            <button id="next-turn-btn">Следующий ход</button>
+            <button id="attack-btn" disabled>Атаковать</button>
+            <button id="special-btn" disabled>Особое действие</button>
+        </div>
+    </div>
+    <script>
+        // Игровые переменные
+        let currentTurn = 1;
+        let playerHealth = 100;
+        let playerAttack = 10;
+        let playerDefense = 5;
+        let playerLuck = 3;
+        let activeEffects = [];
+        let currentEnemy = null;
+        let gameState = 'exploring'; // exploring, combat, event, boss
+        
+        // Элементы DOM
+        const turnCounter = document.getElementById('turn-counter');
+        const storyText = document.getElementById('story-text');
+        const imagePlaceholder = document.getElementById('image-placeholder');
+        const eventLog = document.getElementById('event-log');
+        const healthValue = document.getElementById('health-value');
+        const healthBar = document.getElementById('health-bar');
+        const attackValue = document.getElementById('attack-value');
+        const defenseValue = document.getElementById('defense-value');
+        const luckValue = document.getElementById('luck-value');
+        const enemyInfo = document.getElementById('enemy-info');
+        const enemyName = document.getElementById('enemy-name');
+        const enemyHealth = document.getElementById('enemy-health');
+        const enemyHealthBar = document.getElementById('enemy-health-bar');
+        const activeEffectsElement = document.getElementById('active-effects');
+        const nextTurnBtn = document.getElementById('next-turn-btn');
+        const attackBtn = document.getElementById('attack-btn');
+        const specialBtn = document.getElementById('special-btn');
+        
+        // Списки возможных событий, встреч и эффектов
+        const events = [
+            {
+                name: "Таинственный источник",
+                description: "Вы нашли таинственный источник с мерцающей водой. Решаете выпить её.",
+                effect: () => {
+                    const heal = Math.floor(Math.random() * 20) + 10;
+                    playerHealth = Math.min(100, playerHealth + heal);
+                    addLogEntry(`Вы выпили воду из источника и восстановили ${heal} здоровья.`);
+                    updateStats();
+                }
+            },
+            {
+                name: "Забытый алтарь",
+                description: "Вы нашли древний алтарь, испускающий слабое свечение. Прикоснувшись к нему, вы чувствуете прилив сил.",
+                effect: () => {
+                    playerAttack += 2;
+                    addLogEntry("Сила алтаря увеличивает вашу атаку на 2 пункта.");
+                    updateStats();
+                }
+            },
+            {
+                name: "Ядовитые споры",
+                description: "Вы прошли через облако ядовитых спор. Вам становится плохо.",
+                effect: () => {
+                    const damage = Math.floor(Math.random() * 15) + 5;
+                    playerHealth -= damage;
+                    addLogEntry(`Вы отравились спорами и потеряли ${damage} здоровья.`);
+                    updateStats();
+                }
+            },
+            {
+                name: "Ловушка",
+                description: "Вы наступили на скрытую ловушку! Острые шипы впиваются в вашу ногу.",
+                effect: () => {
+                    const damage = Math.floor(Math.random() * 10) + 5;
+                    playerHealth -= damage;
+                    addLogEntry(`Вы активировали ловушку и получили ${damage} урона.`);
+                    updateStats();
+                }
+            },
+            {
+                name: "Благословение друида",
+                description: "Старый друид благословляет вас, даруя удачу в путешествии.",
+                effect: () => {
+                    playerLuck += 2;
+                    addLogEntry("Благословение друида увеличивает вашу удачу на 2 пункта.");
+                    updateStats();
+                }
+            }
+        ];
+        
+        const encounters = [
+            {
+                name: "Гоблины",
+                description: "Группа гоблинов преграждает вам путь! Они выглядят агрессивно.",
+                health: 30,
+                attack: 8,
+                reward: () => {
+                    const gold = Math.floor(Math.random() * 20) + 10;
+                    addLogEntry(`Вы победили гоблинов и нашли ${gold} золотых.`);
+                }
+            },
+            {
+                name: "Волки",
+                description: "Стая голодных волков окружила вас. Их глаза горят красным светом.",
+                health: 25,
+                attack: 10,
+                reward: () => {
+                    playerAttack += 1;
+                    addLogEntry("После победы над волками вы чувствуете себя более уверенно в бою. Атака +1.");
+                    updateStats();
+                }
+            },
+            {
+                name: "Бандиты",
+                description: "Группа бандитов требует у вас золото. Они не настроены дружелюбно.",
+                health: 40,
+                attack: 12,
+                reward: () => {
+                    const heal = Math.floor(Math.random() * 25) + 10;
+                    playerHealth = Math.min(100, playerHealth + heal);
+                    addLogEntry(`Вы обыскали бандитов и нашли зелье лечения, восстановив ${heal} здоровья.`);
+                    updateStats();
+                }
+            }
+        ];
+        
+        const boss = {
+            name: "Древний Дракон",
+            description: "Огромный древний дракон преграждает вам путь! Его чешуя сверкает в свете, а из пасти вырываются клубы дыма.",
+            health: 100,
+            attack: 20
+        };
+        
+        // Функции игры
+        function nextTurn() {
+            if (currentTurn >= 10) {
+                startBossFight();
+                return;
+            }
+            
+            currentTurn++;
+            turnCounter.textContent = currentTurn;
+            
+            // Обработка эффектов
+            processEffects();
+            
+            // Случайное событие (30% шанс)
+            if (Math.random() < 0.3 && activeEffects.length < 3) {
+                triggerRandomEvent();
+            } 
+            // Случайная встреча (30% шанс)
+            else if (Math.random() < 0.3 && !currentEnemy) {
+                triggerRandomEncounter();
+            } 
+            // Обычное продвижение
+            else {
+                continueJourney();
+            }
+            
+            // Проверка на победу/поражение
+            if (playerHealth <= 0) {
+                endGame(false);
+                return;
+            }
+        }
+        
+        function processEffects() {
+            // Уменьшаем длительность эффектов и удаляем истёкшие
+            activeEffects = activeEffects.filter(effect => {
+                effect.duration--;
+                return effect.duration > 0;
+            });
+            
+            updateEffectsDisplay();
+        }
+        
+        function triggerRandomEvent() {
+            const event = events[Math.floor(Math.random() * events.length)];
+            storyText.textContent = event.description;
+            imagePlaceholder.textContent = `[Изображение: ${event.name}]`;
+            event.effect();
+            
+            gameState = 'event';
+            attackBtn.disabled = true;
+            specialBtn.disabled = true;
+        }
+        
+        function triggerRandomEncounter() {
+            const encounter = encounters[Math.floor(Math.random() * encounters.length)];
+            storyText.textContent = encounter.description;
+            imagePlaceholder.textContent = `[Изображение: ${encounter.name}]`;
+            
+            currentEnemy = {
+                name: encounter.name,
+                health: encounter.health,
+                maxHealth: encounter.health,
+                attack: encounter.attack,
+                reward: encounter.reward
+            };
+            
+            updateEnemyDisplay();
+            enemyInfo.style.display = 'block';
+            
+            addLogEntry(`На вас напали: ${encounter.name}!`);
+            
+            gameState = 'combat';
+            attackBtn.disabled = false;
+            specialBtn.disabled = false;
+            specialBtn.textContent = "Уклониться";
+        }
+        
+        function startBossFight() {
+            storyText.textContent = boss.description;
+            imagePlaceholder.textContent = `[Изображение: ${boss.name}]`;
+            
+            currentEnemy = {
+                name: boss.name,
+                health: boss.health,
+                maxHealth: boss.health,
+                attack: boss.attack
+            };
+            
+            updateEnemyDisplay();
+            enemyInfo.style.display = 'block';
+            
+            addLogEntry(`ФИНАЛЬНЫЙ БОЙ: ${boss.name}!`);
+            
+            gameState = 'boss';
+            attackBtn.disabled = false;
+            specialBtn.disabled = false;
+            specialBtn.textContent = "Особое умение";
+            nextTurnBtn.disabled = true;
+        }
+        
+        function continueJourney() {
+            const journeyTexts = [
+                "Вы продолжаете свой путь через густой лес.",
+                "Вы идёте по извилистой тропе, окружённой древними деревьями.",
+                "Вы продвигаетесь вглубь таинственных земель.",
+                "Ваше путешествие продолжается, и вы остаётесь бдительным.",
+                "Вы осторожно движетесь вперёд, осматриваясь вокруг."
+            ];
+            
+            storyText.textContent = journeyTexts[Math.floor(Math.random() * journeyTexts.length)];
+            imagePlaceholder.textContent = "[Изображение: Лесная тропа]";
+            
+            addLogEntry(`Ход ${currentTurn}: вы продолжаете путешествие.`);
+            
+            gameState = 'exploring';
+            attackBtn.disabled = true;
+            specialBtn.disabled = true;
+        }
+        
+        function attack() {
+            if (!currentEnemy) return;
+            
+            // Игрок атакует
+            const playerDamage = Math.floor(Math.random() * playerAttack) + 1;
+            currentEnemy.health -= playerDamage;
+            addLogEntry(`Вы атакуете и наносите ${playerDamage} урона ${currentEnemy.name}.`);
+            
+            // Проверяем, побеждён ли враг
+            if (currentEnemy.health <= 0) {
+                addLogEntry(`Вы победили ${currentEnemy.name}!`);
+                
+                if (currentEnemy.reward) {
+                    currentEnemy.reward();
+                }
+                
+                if (gameState === 'boss') {
+                    endGame(true);
+                    return;
+                }
+                
+                currentEnemy = null;
+                enemyInfo.style.display = 'none';
+                gameState = 'exploring';
+                attackBtn.disabled = true;
+                specialBtn.disabled = true;
+                return;
+            }
+            
+            updateEnemyDisplay();
+            
+            // Враг атакует в ответ
+            const enemyDamage = Math.max(1, Math.floor(Math.random() * currentEnemy.attack) - playerDefense);
+            playerHealth -= enemyDamage;
+            addLogEntry(`${currentEnemy.name} атакует и наносит вам ${enemyDamage} урона.`);
+            
+            updateStats();
+            
+            // Проверяем, жив ли игрок
+            if (playerHealth <= 0) {
+                endGame(false);
+            }
+        }
+        
+        function specialAction() {
+            if (gameState === 'combat') {
+                // Попытка уклониться от атаки
+                const dodgeChance = playerLuck * 10; // Шанс уклониться = удача * 10%
+                
+                if (Math.random() < dodgeChance / 100) {
+                    addLogEntry("Вы успешно уклонились от атаки противника!");
+                } else {
+                    addLogEntry("Вам не удалось уклониться от атаки.");
+                    const enemyDamage = Math.max(1, Math.floor(Math.random() * currentEnemy.attack) - playerDefense);
+                    playerHealth -= enemyDamage;
+                    addLogEntry(`${currentEnemy.name} атакует и наносит вам ${enemyDamage} урона.`);
+                    updateStats();
+                    
+                    if (playerHealth <= 0) {
+                        endGame(false);
+                    }
+                }
+            } else if (gameState === 'boss') {
+                // Особое умение против босса
+                const specialDamage = Math.floor(Math.random() * 15) + 10;
+                currentEnemy.health -= specialDamage;
+                addLogEntry(`Вы используете особое умение и наносите ${specialDamage} урона ${currentEnemy.name}!`);
+                
+                // Проверяем, побеждён ли босс
+                if (currentEnemy.health <= 0) {
+                    addLogEntry(`Вы победили ${currentEnemy.name}! Поздравляем!`);
+                    endGame(true);
+                    return;
+                }
+                
+                updateEnemyDisplay();
+                
+                // Босс атакует в ответ
+                const enemyDamage = Math.max(1, Math.floor(Math.random() * currentEnemy.attack) - playerDefense);
+                playerHealth -= enemyDamage;
+                addLogEntry(`${currentEnemy.name} атакует и наносит вам ${enemyDamage} урона.`);
+                
+                updateStats();
+                
+                // Проверяем, жив ли игрок
+                if (playerHealth <= 0) {
+                    endGame(false);
+                }
+            }
+        }
+        
+        function endGame(victory) {
+            if (victory) {
+                storyText.textContent = "ПОБЕДА! Вы успешно завершили своё приключение и победили древнего дракона!";
+                imagePlaceholder.textContent = "[Изображение: Победа]";
+                addLogEntry("Вы выиграли игру! Поздравляем!");
+            } else {
+                storyText.textContent = "ПОРАЖЕНИЕ! Ваше приключение завершилось неудачей. Попробуйте ещё раз!";
+                imagePlaceholder.textContent = "[Изображение: Поражение]";
+                addLogEntry("Вы проиграли. Не сдавайтесь и попробуйте ещё раз!");
+            }
+            
+            nextTurnBtn.disabled = true;
+            attackBtn.disabled = true;
+            specialBtn.disabled = true;
+        }
+        
+        function updateStats() {
+            healthValue.textContent = playerHealth;
+            healthBar.style.width = `${playerHealth}%`;
+            attackValue.textContent = playerAttack;
+            defenseValue.textContent = playerDefense;
+            luckValue.textContent = playerLuck;
+        }
+        
+        function updateEnemyDisplay() {
+            enemyName.textContent = currentEnemy.name;
+            enemyHealth.textContent = currentEnemy.health;
+            enemyHealthBar.style.width = `${(currentEnemy.health / currentEnemy.maxHealth) * 100}%`;
+        }
+        
+        function updateEffectsDisplay() {
+            if (activeEffects.length === 0) {
+                activeEffectsElement.textContent = "Нет активных эффектов";
+            } else {
+                activeEffectsElement.innerHTML = activeEffects.map(effect => 
+                    `<div>${effect.name} (${effect.duration} ходов)</div>`
+                ).join('');
+            }
+        }
+        
+        function addLogEntry(message) {
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.textContent = message;
+            eventLog.prepend(logEntry);
+            
+            // Ограничиваем количество записей в логе
+            if (eventLog.children.length > 10) {
+                eventLog.removeChild(eventLog.lastChild);
+            }
+        }
+        
+        // Инициализация игры
+        updateStats();
+        
+        // Назначение обработчиков событий
+        nextTurnBtn.addEventListener('click', nextTurn);
+        attackBtn.addEventListener('click', attack);
+        specialBtn.addEventListener('click', specialAction);
+    </script>
+
+</body>
+</html>
