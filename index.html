@@ -72,16 +72,34 @@
             margin-bottom: 15px;
         }
         
-        .image-placeholder {
+        .image-container {
             height: 200px;
-            background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%);
             border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+            position: relative;
+            background: #2c3e50;
+        }
+        
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.5s ease;
+        }
+        
+        .image-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             display: flex;
             justify-content: center;
             align-items: center;
             color: white;
             font-style: italic;
-            margin: 10px 0;
+            background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%);
         }
         
         .sidebar {
@@ -197,8 +215,11 @@
                 Добро пожаловать в игру! Вы начинаете своё приключение в таинственном лесу. Ваша цель - пройти 10 ходов, пережить все испытания и сразиться с финальным боссом.
             </div>
             
-            <div class="image-placeholder" id="image-placeholder">
-                [Здесь будет изображение текущей локации]
+            <div class="image-container" id="image-container">
+                <div class="image-placeholder" id="image-placeholder">
+                    Загрузка изображения...
+                </div>
+                <img id="scene-image" src="" alt="Текущая сцена" style="display: none;">
             </div>
             
             <div class="event-log" id="event-log">
@@ -268,7 +289,9 @@
         // Элементы DOM
         const turnCounter = document.getElementById('turn-counter');
         const storyText = document.getElementById('story-text');
+        const imageContainer = document.getElementById('image-container');
         const imagePlaceholder = document.getElementById('image-placeholder');
+        const sceneImage = document.getElementById('scene-image');
         const eventLog = document.getElementById('event-log');
         const healthValue = document.getElementById('health-value');
         const healthBar = document.getElementById('health-bar');
@@ -284,11 +307,72 @@
         const attackBtn = document.getElementById('attack-btn');
         const specialBtn = document.getElementById('special-btn');
         
+        // База данных изображений (пути к файлам в папке img)
+        const imageDatabase = {
+            // Локации и события
+            'start': 'img/start.jpg',
+            'forest_path': 'img/forest_path.jpg',
+            'mysterious_spring': 'img/mysterious_spring.jpg',
+            'ancient_altar': 'img/ancient_altar.jpg',
+            'poisonous_spores': 'img/poisonous_spores.jpg',
+            'trap': 'img/trap.jpg',
+            'druid_blessing': 'img/druid_blessing.jpg',
+            
+            // Враги и encounters
+            'goblins': 'img/goblins.jpg',
+            'wolves': 'img/wolves.jpg',
+            'bandits': 'img/bandits.jpg',
+            
+            // Босс
+            'ancient_dragon': 'img/ancient_dragon.jpg',
+            
+            // Конечные состояния
+            'victory': 'img/victory.jpg',
+            'defeat': 'img/defeat.jpg',
+            
+            // Запасные изображения (если нужные не найдены)
+            'default': 'img/default_scene.jpg'
+        };
+        
+        // Функция для загрузки и отображения изображения
+        function displayImage(imageKey) {
+            const imagePath = imageDatabase[imageKey] || imageDatabase['default'];
+            
+            // Сначала показываем плейсхолдер
+            imagePlaceholder.style.display = 'flex';
+            sceneImage.style.display = 'none';
+            
+            // Создаем новое изображение для предзагрузки
+            const newImage = new Image();
+            newImage.onload = function() {
+                // Когда изображение загружено, устанавливаем его и показываем
+                sceneImage.src = this.src;
+                sceneImage.style.display = 'block';
+                imagePlaceholder.style.display = 'none';
+                
+                // Плавное появление
+                sceneImage.style.opacity = '0';
+                setTimeout(() => {
+                    sceneImage.style.opacity = '1';
+                }, 50);
+            };
+            
+            newImage.onerror = function() {
+                // Если изображение не загрузилось, показываем плейсхолдер
+                imagePlaceholder.textContent = '[Изображение не найдено]';
+                imagePlaceholder.style.display = 'flex';
+                sceneImage.style.display = 'none';
+            };
+            
+            newImage.src = imagePath;
+        }
+        
         // Списки возможных событий, встреч и эффектов
         const events = [
             {
                 name: "Таинственный источник",
                 description: "Вы нашли таинственный источник с мерцающей водой. Решаете выпить её.",
+                image: 'mysterious_spring',
                 effect: () => {
                     const heal = Math.floor(Math.random() * 20) + 10;
                     playerHealth = Math.min(100, playerHealth + heal);
@@ -299,6 +383,7 @@
             {
                 name: "Забытый алтарь",
                 description: "Вы нашли древний алтарь, испускающий слабое свечение. Прикоснувшись к нему, вы чувствуете прилив сил.",
+                image: 'ancient_altar',
                 effect: () => {
                     playerAttack += 2;
                     addLogEntry("Сила алтаря увеличивает вашу атаку на 2 пункта.");
@@ -308,6 +393,7 @@
             {
                 name: "Ядовитые споры",
                 description: "Вы прошли через облако ядовитых спор. Вам становится плохо.",
+                image: 'poisonous_spores',
                 effect: () => {
                     const damage = Math.floor(Math.random() * 15) + 5;
                     playerHealth -= damage;
@@ -318,6 +404,7 @@
             {
                 name: "Ловушка",
                 description: "Вы наступили на скрытую ловушку! Острые шипы впиваются в вашу ногу.",
+                image: 'trap',
                 effect: () => {
                     const damage = Math.floor(Math.random() * 10) + 5;
                     playerHealth -= damage;
@@ -328,6 +415,7 @@
             {
                 name: "Благословение друида",
                 description: "Старый друид благословляет вас, даруя удачу в путешествии.",
+                image: 'druid_blessing',
                 effect: () => {
                     playerLuck += 2;
                     addLogEntry("Благословение друида увеличивает вашу удачу на 2 пункта.");
@@ -340,6 +428,7 @@
             {
                 name: "Гоблины",
                 description: "Группа гоблинов преграждает вам путь! Они выглядят агрессивно.",
+                image: 'goblins',
                 health: 30,
                 attack: 8,
                 reward: () => {
@@ -350,6 +439,7 @@
             {
                 name: "Волки",
                 description: "Стая голодных волков окружила вас. Их глаза горят красным светом.",
+                image: 'wolves',
                 health: 25,
                 attack: 10,
                 reward: () => {
@@ -361,6 +451,7 @@
             {
                 name: "Бандиты",
                 description: "Группа бандитов требует у вас золото. Они не настроены дружелюбно.",
+                image: 'bandits',
                 health: 40,
                 attack: 12,
                 reward: () => {
@@ -375,6 +466,7 @@
         const boss = {
             name: "Древний Дракон",
             description: "Огромный древний дракон преграждает вам путь! Его чешуя сверкает в свете, а из пасти вырываются клубы дыма.",
+            image: 'ancient_dragon',
             health: 100,
             attack: 20
         };
@@ -425,7 +517,7 @@
         function triggerRandomEvent() {
             const event = events[Math.floor(Math.random() * events.length)];
             storyText.textContent = event.description;
-            imagePlaceholder.textContent = `[Изображение: ${event.name}]`;
+            displayImage(event.image);
             event.effect();
             
             gameState = 'event';
@@ -436,7 +528,7 @@
         function triggerRandomEncounter() {
             const encounter = encounters[Math.floor(Math.random() * encounters.length)];
             storyText.textContent = encounter.description;
-            imagePlaceholder.textContent = `[Изображение: ${encounter.name}]`;
+            displayImage(encounter.image);
             
             currentEnemy = {
                 name: encounter.name,
@@ -459,7 +551,7 @@
         
         function startBossFight() {
             storyText.textContent = boss.description;
-            imagePlaceholder.textContent = `[Изображение: ${boss.name}]`;
+            displayImage(boss.image);
             
             currentEnemy = {
                 name: boss.name,
@@ -490,7 +582,7 @@
             ];
             
             storyText.textContent = journeyTexts[Math.floor(Math.random() * journeyTexts.length)];
-            imagePlaceholder.textContent = "[Изображение: Лесная тропа]";
+            displayImage('forest_path');
             
             addLogEntry(`Ход ${currentTurn}: вы продолжаете путешествие.`);
             
@@ -525,6 +617,7 @@
                 gameState = 'exploring';
                 attackBtn.disabled = true;
                 specialBtn.disabled = true;
+                displayImage('forest_path');
                 return;
             }
             
@@ -593,11 +686,11 @@
         function endGame(victory) {
             if (victory) {
                 storyText.textContent = "ПОБЕДА! Вы успешно завершили своё приключение и победили древнего дракона!";
-                imagePlaceholder.textContent = "[Изображение: Победа]";
+                displayImage('victory');
                 addLogEntry("Вы выиграли игру! Поздравляем!");
             } else {
                 storyText.textContent = "ПОРАЖЕНИЕ! Ваше приключение завершилось неудачей. Попробуйте ещё раз!";
-                imagePlaceholder.textContent = "[Изображение: Поражение]";
+                displayImage('defeat');
                 addLogEntry("Вы проиграли. Не сдавайтесь и попробуйте ещё раз!");
             }
             
@@ -642,14 +735,33 @@
             }
         }
         
+        // Предзагрузка изображений при запуске игры
+        function preloadImages() {
+            const imageKeys = Object.keys(imageDatabase);
+            imageKeys.forEach(key => {
+                const img = new Image();
+                img.src = imageDatabase[key];
+            });
+        }
+        
         // Инициализация игры
-        updateStats();
+        function initGame() {
+            updateStats();
+            displayImage('start');
+            preloadImages();
+        }
         
         // Назначение обработчиков событий
         nextTurnBtn.addEventListener('click', nextTurn);
         attackBtn.addEventListener('click', attack);
         specialBtn.addEventListener('click', specialAction);
+        
+        // Запуск игры
+        initGame();
     </script>
-
 </body>
 </html>
+
+
+
+
